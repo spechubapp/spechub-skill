@@ -79,13 +79,14 @@ It prints the first page unless `--all` is given.
 ./scripts/list-requirements.js <project> [filters]
 ./scripts/get-entities.js <project> [filters]
   # filters: --feature, --epic, --release, --secondary-feature <uuid>,
-  #          --refs 1.2,3.4, --include-deprecated
+  #          --refs 1.2,3.4, --include-deprecated,
+  #          --quality 1|2|3|unevaluated (requirements only; precision score)
 
 ./scripts/export-requirements.js <project> [filters] [--output <file.md>]
   # full detail (notes, acceptance criteria, release) as Markdown by feature
 
-./scripts/get-requirement.js <project> <ref-or-uuid>
-./scripts/get-entity.js <project> <ref-or-uuid>     # fields with UUIDs, options, defaults, validations
+./scripts/get-requirement.js <project> <ref-or-uuid>   # with precision checks and drift check evidence
+./scripts/get-entity.js <project> <ref-or-uuid>     # fields with UUIDs, options, defaults, validations, drift check
 
 ./scripts/create-requirement.js <project> <feature-uuid> <description> --formulation <type> [--type] [item flags]
 ./scripts/update-requirement.js <project> <ref-or-uuid> [--description <text> --formulation <type>] [--type] [--feature <uuid>] [--replacement <ref-or-uuid>|none] [item flags]
@@ -96,7 +97,6 @@ It prints the first page unless `--all` is given.
   # item flags: --status Untested|Passing|Failing|Deprecated, --release <uuid>,
   #   --secondary-feature <uuid>, --source, --notes, --business-critical true|false,
   #   --acceptance-criteria <markdown> (update only)
-  # requirement only: --test-coverage "No automated test"|"Has automated test"|"Needs automated test"
   # --replacement: the requirement replacing a Deprecated one (set with or after
   #   --status Deprecated); none removes it
 
@@ -109,8 +109,16 @@ It prints the first page unless `--all` is given.
 ```
 
 `update-requirement.js` refuses content changes to requirements in shipped
-releases; status, test coverage, replacement, and acceptance criteria changes
-are allowed.
+releases; status, replacement, and acceptance criteria changes are allowed.
+The create and update scripts reject `--test-coverage`, which SpecHub 1.29
+removed.
+
+Lists, exports, and detail show each requirement's precision (Precise,
+Could be more precise, or Vague, with the score) when the project scores it,
+and the drift check result for requirements and entities in shipped releases
+of projects connected to GitHub. `get-requirement-improvements.js` prints the
+assumptions each suggestion makes; it fails with a 403 message in projects
+without precision scoring.
 
 ## Comments
 

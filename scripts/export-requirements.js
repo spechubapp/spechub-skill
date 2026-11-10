@@ -11,6 +11,8 @@
  *   --secondary-feature <uuid>  Filter by secondary feature
  *   --refs <1.2,3.4>            Filter by fully qualified refs (integers only)
  *   --include-deprecated        Include deprecated requirements
+ *   --quality 1|2|3|unevaluated  Filter by precision: 1 Vague, 2 Could be more
+ *                               precise, 3 Precise, unevaluated awaiting a score
  */
 const fs = require("fs");
 const cli = require("../lib/cli");
@@ -22,7 +24,7 @@ const [slug] = cli.positionals(args);
 
 if (!slug) {
   cli.usage(
-    "Usage: ./export-requirements.js <project-slug> [--feature <uuid>] [--epic <uuid>] [--release <uuid>] [--refs <1.2,3.4>] [--include-deprecated] [--output <file.md>]",
+    "Usage: ./export-requirements.js <project-slug> [--feature <uuid>] [--epic <uuid>] [--release <uuid>] [--refs <1.2,3.4>] [--quality 1|2|3|unevaluated] [--include-deprecated] [--output <file.md>]",
   );
 }
 
@@ -65,9 +67,12 @@ function renderRequirement(r, releases) {
     release
       ? `release ${release.name}${release.shipped ? " (shipped)" : ""}`
       : "no release",
-    `tests: ${r.automatedTestCoverageType || "unknown"}`,
   ];
   if (r.businessCritical) meta.push("business critical");
+  const precision = cli.precisionSummary(r.quality);
+  if (precision) meta.push(`precision ${precision}`);
+  const drift = cli.driftSummary(r.alignment);
+  if (drift) meta.push(`drift check ${drift}`);
 
   const lines = [
     `### ${link(`REQ ${r.fullyQualifiedRef}`, r.webUrl)}`,
@@ -100,6 +105,7 @@ cli.run(async () => {
     release: "releaseId",
     "secondary-feature": "secondaryFeatureId",
     refs: "refs",
+    quality: "quality", // REQ 8.17
     "include-deprecated": { key: "includeDeprecated", transform: cli.bool },
   });
   params.projectId = project.id;

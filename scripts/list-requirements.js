@@ -10,6 +10,8 @@
  *   --secondary-feature <uuid>  Filter by secondary feature
  *   --refs <1.2,3.4>            Filter by fully qualified refs (integers only)
  *   --include-deprecated        Include deprecated requirements
+ *   --quality 1|2|3|unevaluated  Filter by precision: 1 Vague, 2 Could be more
+ *                               precise, 3 Precise, unevaluated awaiting a score
  */
 const cli = require("../lib/cli");
 
@@ -18,7 +20,7 @@ const [slug] = cli.positionals(args);
 
 if (!slug) {
   cli.usage(
-    "Usage: ./list-requirements.js <project-slug> [--feature <uuid>] [--epic <uuid>] [--release <uuid>] [--refs <1.2,3.4>] [--include-deprecated]",
+    "Usage: ./list-requirements.js <project-slug> [--feature <uuid>] [--epic <uuid>] [--release <uuid>] [--refs <1.2,3.4>] [--quality 1|2|3|unevaluated] [--include-deprecated]",
   );
 }
 
@@ -33,6 +35,7 @@ cli.run(async () => {
     release: "releaseId",
     "secondary-feature": "secondaryFeatureId",
     refs: "refs",
+    quality: "quality", // REQ 8.17
     "include-deprecated": { key: "includeDeprecated", transform: cli.bool },
   });
   params.projectId = project.id;
@@ -49,7 +52,15 @@ cli.run(async () => {
   requirements.forEach((r) => {
     const type = r.requirementType ? ` [${r.requirementType}]` : "";
     const status = r.status ? ` (${r.status})` : "";
-    console.log(`${r.fullyQualifiedRef}${type}${status}`);
+    const scores = [
+      cli.precisionSummary(r.quality) &&
+        `precision: ${cli.precisionSummary(r.quality)}`,
+      cli.driftSummary(r.alignment) &&
+        `drift check: ${cli.driftSummary(r.alignment)}`,
+    ].filter(Boolean);
+    console.log(
+      `${r.fullyQualifiedRef}${type}${status}${scores.length ? ` · ${scores.join(" · ")}` : ""}`,
+    );
     console.log(`  ${r.description}`);
     console.log(`  ID: ${r.id}`);
     cli.printWebUrl(r);

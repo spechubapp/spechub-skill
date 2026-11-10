@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * Show stored and AI-suggested requirement descriptions side by side.
+ * Show stored and AI-suggested requirement descriptions side by side, with
+ * the assumptions each suggestion makes. Needs a project that scores
+ * requirement quality (precision scoring); others get a 403.
  * Usage: ./get-requirement-improvements.js <project-slug> <requirement-ref-or-uuid> [<requirement-ref-or-uuid> ...] --release-number <name-or-slug>
  */
 const cli = require("../lib/cli");
@@ -53,6 +55,7 @@ cli.run(async () => {
     },
   });
   const improvements = res.data.requirementImprovements || {};
+  const assumptions = res.data.requirementAssumptions || {};
 
   console.log(
     `\n=== Requirement Improvements — release ${release?.name || "none"} ===\n`,
@@ -68,6 +71,17 @@ cli.run(async () => {
       "Suggested",
       improvements[requirement.id] || "(no suggestion returned)",
     );
+    if (improvements[requirement.id] === requirement.description) {
+      console.log("Unchanged: it passes every quality check.");
+    }
+    // Values SpecHub proposed rather than took from the requirement or
+    // project; confirm them with the user before applying the suggestion.
+    // REQ 14.14
+    const proposed = assumptions[requirement.id] || [];
+    if (proposed.length > 0) {
+      console.log("Assumptions to confirm:");
+      for (const assumption of proposed) console.log(`  - ${assumption}`);
+    }
     console.log();
   }
 });

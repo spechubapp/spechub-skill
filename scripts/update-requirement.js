@@ -15,7 +15,6 @@
  *   --notes <text>
  *   --acceptance-criteria <markdown>
  *   --business-critical true|false
- *   --test-coverage "No automated test"|"Has automated test"|"Needs automated test"
  *   --replacement <ref-or-uuid>|none   (requirement replacing this Deprecated one)
  *   --comment <markdown> | --comment-file <file.md>
  *       After the update succeeds, add this comment as a reply to the journal
@@ -32,7 +31,7 @@ if (!projectSlug || !refOrId) {
     "Usage: ./update-requirement.js <project-slug> <requirement-ref-or-uuid> [options]",
     "Options: --description, --formulation <type>, --type, --status, --feature <uuid>, --release <uuid>,",
     "         --secondary-feature <uuid>, --source, --notes, --acceptance-criteria, --business-critical true|false,",
-    "         --test-coverage <type>, --replacement <ref-or-uuid>|none, --comment <markdown> | --comment-file <file.md>",
+    "         --replacement <ref-or-uuid>|none, --comment <markdown> | --comment-file <file.md>",
     "Example: ./update-requirement.js spechub 1.23 --status Passing",
     'Example: ./update-requirement.js spechub 1.23 --status Passing --comment "Tests in `auth.test.js` pass."',
     "Example: ./update-requirement.js spechub 1.23 --status Deprecated --replacement 1.31",
@@ -41,6 +40,7 @@ if (!projectSlug || !refOrId) {
 
 cli.run(async () => {
   const flags = cli.parseFlags(args, 2);
+  cli.rejectTestCoverage(flags);
   if (flags.description !== undefined) {
     cli.validateRequirementFormulation(flags.description, flags.formulation);
   } else if (flags.formulation !== undefined) {
@@ -57,7 +57,6 @@ cli.run(async () => {
     notes: "notes",
     "acceptance-criteria": "acceptanceCriteria",
     "business-critical": { key: "businessCritical", transform: cli.bool },
-    "test-coverage": "automatedTestCoverageType", // REQ 10.8
   });
 
   if (Object.keys(body).length === 0 && flags.replacement === undefined)
@@ -97,11 +96,10 @@ cli.run(async () => {
     body.replacementRequirementId = replacement.id;
   }
 
-  // Status, test coverage, replacement, and acceptance criteria changes do
-  // not alter the requirement itself. REQ 10.10
+  // Status, replacement, and acceptance criteria changes do not alter the
+  // requirement itself. REQ 10.11
   const inPlaceKeys = [
     "status",
-    "automatedTestCoverageType",
     "replacementRequirementId",
     "acceptanceCriteria",
   ];
@@ -130,7 +128,6 @@ cli.run(async () => {
   console.log(`\nRequirement updated successfully!\n`);
   console.log(`  Ref:    ${req.fullyQualifiedRef}`);
   console.log(`  Status: ${req.status}`);
-  console.log(`  Test coverage: ${req.automatedTestCoverageType}`);
   console.log(`  Description: ${req.description}`);
   if (req.replacement)
     console.log(

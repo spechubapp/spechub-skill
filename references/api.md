@@ -45,13 +45,18 @@ Lists return `{ pagination, data: [...] }`; details wrap the resource in
 
 `refs` is a comma-separated string of integer pairs, e.g. `1.23,2.45`;
 malformed refs return 400. `includeDeprecated` defaults to false.
+Requirement lists also take `quality`: `1`, `2`, or `3` match requirements
+whose current content has that precision score, and `unevaluated` matches
+those awaiting one. In a project without precision scoring, every value
+matches nothing.
 
 List items are lighter than detail responses. Detail may include `notes`,
 `source`, `acceptanceCriteria`, `created`, `updated`, and `webUrl`.
 Entity detail includes `fields`; requirement detail includes `replacement`
-(below). Requirements/entities expose `fullyQualifiedRef` and
-`automatedTestCoverageType`; responses may omit `businessCritical`, and entity
-detail omits `created`. Features use integer `ref`. Projects include
+(below). Requirements/entities expose `fullyQualifiedRef`; responses may omit
+`businessCritical`, and entity detail omits `created`. Requirements may carry
+`quality` and requirements and entities `alignment`, both derived by SpecHub
+(see [Precision scores and drift checks](#precision-scores-and-drift-checks)). Features use integer `ref`. Projects include
 `url`, an external site or app URL, or null. Requirement create and PATCH
 responses report the stored `fullyQualifiedRef`, including after a feature
 move. Entity create and move responses may report its feature part and
@@ -62,15 +67,15 @@ move. Entity create and move responses may report its feature part and
 For PATCH, send only changed fields and omit the parent ID (`organizationId` /
 `projectId`).
 
-| Resource    | Required on create                      | Optional on create and PATCH                                                 | PATCH only                 |
-| ----------- | --------------------------------------- | ---------------------------------------------------------------------------- | -------------------------- |
-| Project     | `organizationId`, `name`, `slug`        | `description`, `brief`, `url`                                                | —                          |
-| Epic        | `projectId`, `name`                     | `description`                                                                | `notes`, `slug`            |
-| Feature     | `projectId`, `name`                     | `description`, `source`, `notes`                                             | —                          |
-| Requirement | `projectId`, `featureId`, `description` | `requirementType`, `automatedTestCoverageType`, and shared item fields below | `replacementRequirementId` |
-| Entity      | `projectId`, `featureId`, `entityName`  | Shared item fields below                                                     | —                          |
-| Release     | `projectId`, `name`                     | `description`, `shipped` (boolean), `shippedDate`                            | `slug`                     |
-| User role   | `projectId`, `name`                     | `description`                                                                | —                          |
+| Resource    | Required on create                      | Optional on create and PATCH                      | PATCH only                 |
+| ----------- | --------------------------------------- | ------------------------------------------------- | -------------------------- |
+| Project     | `organizationId`, `name`, `slug`        | `description`, `brief`, `url`                     | —                          |
+| Epic        | `projectId`, `name`                     | `description`                                     | `notes`, `slug`            |
+| Feature     | `projectId`, `name`                     | `description`, `source`, `notes`                  | —                          |
+| Requirement | `projectId`, `featureId`, `description` | `requirementType` and shared item fields below    | `replacementRequirementId` |
+| Entity      | `projectId`, `featureId`, `entityName`  | Shared item fields below                          | —                          |
+| Release     | `projectId`, `name`                     | `description`, `shipped` (boolean), `shippedDate` | `slug`                     |
+| User role   | `projectId`, `name`                     | `description`                                     | —                          |
 
 Shared requirement/entity fields:
 
@@ -86,8 +91,8 @@ release is shipped, and `shipped: false` clears it. A release that becomes
 shipped without one gets today's date in the user's timezone.
 
 `requirementType` is `Functional`, `Design`, or `Performance`.
-`automatedTestCoverageType` is `No automated test` (the default),
-`Has automated test`, or `Needs automated test`; entities cannot set it.
+SpecHub 1.29 removed `automatedTestCoverageType`; the API ignores it, and the
+drift check reports test coverage instead.
 Project `url` must be an absolute http or https URL; PATCH accepts null or
 `""` to clear it. Example:
 
@@ -284,9 +289,52 @@ the request returns 500. Vet results against project context and the
 Serialize IDs as one comma-separated parameter
 (`?projectId=<uuid>&requirementIds=uuid1,uuid2`), not repeated parameters.
 
-Response: `{ "requirementImprovements": { "<uuid>": "Suggested text" } }`.
-Requirements outside the project return 404; a failed item yields `""`. Vet
-suggestions against project context and the `requirement-authoring` guide.
+Response:
+
+```json
+{
+  "requirementImprovements": { "<uuid>": "Suggested text" },
+  "requirementAssumptions": { "<uuid>": ["Assumed a 2-second limit"] }
+}
+```
+
+`requirementAssumptions` lists values a suggestion proposes rather than takes
+from the requirement or project, and omits requirements without any; confirm
+them with the user before applying a suggestion. A requirement that passes
+every quality check keeps its description. Only projects with precision
+scoring improve requirements; others return 403. Requirements outside the
+project return 404; a failed item yields `""`. Vet suggestions against project
+context and the `requirement-authoring` guide.
+
+## Precision scores and drift checks
+
+SpecHub derives both; they cannot be written. Lists include only `state` and
+`score` or `result`; detail adds the rest.
+
+`quality`, on requirements in projects with precision scoring (by default not
+on entities, deprecated requirements, or shipped releases):
+
+| Field                                                | Meaning                                                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `state`                                              | `scored` for the current content, or `pending`                                                   |
+| `score`                                              | When scored: 3 Precise, 2 Could be more precise (only formulation fails), 1 Vague                |
+| `checks`                                             | `{ dimension, label, pass, reason }` for `single_behavior`, `testable`, `aligned`, `formulation` |
+| `suggestion`                                         | What to change to fix failed checks                                                              |
+| `canImproveAutomatically`, `manualImprovementReason` | Whether improvement suggestions can fix it, or what only the team can decide                     |
+
+`alignment`, the drift check, on active requirements and entities in shipped
+releases of projects connected to GitHub:
+
+| Field                  | Meaning                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `state`                | `checked` for the current content, or `pending`                                             |
+| `result`               | When checked: `not_aligned`, `aligned_untested`, `aligned_tested`, or `unverifiable`        |
+| `reason`, `testReason` | Why, and which test covers the behavior or what no test covers                              |
+| `repository`, `commit` | The repository (`owner/name`) and default-branch commit checked                             |
+| `files`                | `{ path, role, url }`, `role` `implementation` or `test`, `url` the lines checked on GitHub |
+| `repositoryError`      | Why SpecHub can't currently read the repository                                             |
+
+A re-check can be requested only in the web app.
 
 ## Agent guides
 

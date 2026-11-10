@@ -98,12 +98,13 @@ cli.run(async () => {
     });
   }
 
+  cli.printAlignment(entity.alignment); // REQ 8.19
+
   console.log();
   // Detail responses may omit businessCritical and, for entities, created.
   if (entity.businessCritical !== undefined) {
     console.log(`Business Critical: ${entity.businessCritical}`);
   }
-  console.log(`Test Coverage:     ${entity.automatedTestCoverageType}`);
   if (entity.created) console.log(`Created:           ${entity.created}`);
   console.log(`Updated:           ${entity.updated}`);
   cli.printWebUrl(entity, "");

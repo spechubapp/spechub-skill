@@ -44,7 +44,10 @@ cli.run(async () => {
 
   entities.forEach((entity, i) => {
     const status = entity.status ? ` (${entity.status})` : "";
-    console.log(`${entity.fullyQualifiedRef}. ${entity.entityName}${status}`);
+    const drift = cli.driftSummary(entity.alignment);
+    console.log(
+      `${entity.fullyQualifiedRef}. ${entity.entityName}${status}${drift ? ` · drift check: ${drift}` : ""}`,
+    );
     if (entity.description) {
       console.log(`   Description: ${entity.description}`);
     }

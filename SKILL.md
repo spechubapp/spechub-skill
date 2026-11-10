@@ -36,6 +36,8 @@ Guides name capabilities, not scripts. In this skill:
 | requirement comment               | `./scripts/create-comment.js <project> <ref-or-uuid> <body>`, or `--body-file <file.md>` for a long body               |
 | a reply to a journal entry        | `update-requirement.js ... --comment <body>`, or `create-comment.js ... --journal-entry <uuid>`                        |
 | standardization                   | `./scripts/standardize-requirements.js <project> <draft>...`, at most 20 per run<!-- REQ 14.8, REQ 14.9, REQ 14.10 --> |
+| improvement suggestion            | `./scripts/get-requirement-improvements.js <project> <ref-or-uuid>... --release-number <name\|none>`                   |
+| requirement quality               | `get-requirement.js` for one requirement; `list-requirements.js <project> --quality 1\|2\|3\|unevaluated` to find them |
 | write confirmation                | [Write confirmation](#write-confirmation) below                                                                        |
 | the repository                    | The linked repository (see [Linked repositories](#linked-repositories))                                                |
 | a link to an item                 | The item's `webUrl`                                                                                                    |
@@ -116,8 +118,7 @@ change, not a data write.
 In a linked repository, inspect the changed code and nearby requirement
 references. After a code change, compare the new behavior with the project's
 requirements and proactively suggest additions or updates under the rules
-above, including test coverage when tests for a requirement are added or
-removed<!-- REQ 6.6 -->. After accepted writes, add the refs near the implementing code in a
+above. After accepted writes, add the refs near the implementing code in a
 comment, each prefixed with `REQ` (e.g. `// REQ 1.23, REQ 2.4`), without
 restating the code. Include known refs in commit messages the same way (e.g.
 `Refs: REQ 1.23, REQ 2.4`); never invent refs or block a commit when none
@@ -138,6 +139,10 @@ In this skill:
   reconciliation, export the requirements in scope.
 - Keep exports and working files in a temporary directory, not the
   repository.
+- Exports and detail show SpecHub's drift check result for requirements and
+  entities in shipped releases. Treat it as a lead to verify in the code, like
+  a `REQ` comment, not as evidence; a `pending` result is for content that has
+  changed since.
 - Lead the report with the project and instance; for a reconciliation, give
   the commit as `git rev-parse --short HEAD` and locations as
   repository-relative `path:line`.

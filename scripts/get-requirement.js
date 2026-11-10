@@ -69,12 +69,14 @@ cli.run(async () => {
     console.log(`\nAcceptance Criteria:\n${requirement.acceptanceCriteria}`);
   }
 
+  cli.printQuality(requirement.quality); // REQ 8.18
+  cli.printAlignment(requirement.alignment); // REQ 8.19
+
   console.log();
   // Detail responses may omit businessCritical.
   if (requirement.businessCritical !== undefined) {
     console.log(`Business Critical: ${requirement.businessCritical}`);
   }
-  console.log(`Test Coverage:     ${requirement.automatedTestCoverageType}`);
   console.log(`Created:           ${requirement.created}`);
   console.log(`Updated:           ${requirement.updated}`);
   cli.printWebUrl(requirement, "");
