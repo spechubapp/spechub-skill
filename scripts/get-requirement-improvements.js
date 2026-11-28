@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
  * Show stored and AI-suggested requirement descriptions side by side, with
- * the assumptions each suggestion makes. Needs a project that scores
- * requirement quality (precision scoring); others get a 403.
+ * the assumptions each suggestion makes and the new requirements it
+ * proposes for a requirement that states several behaviors. Needs a project
+ * that scores requirement quality (precision scoring); others get a 403.
  * Usage: ./get-requirement-improvements.js <project-slug> <requirement-ref-or-uuid> [<requirement-ref-or-uuid> ...] --release-number <name-or-slug>
  */
 const cli = require("../lib/cli");
@@ -56,6 +57,7 @@ cli.run(async () => {
   });
   const improvements = res.data.requirementImprovements || {};
   const assumptions = res.data.requirementAssumptions || {};
+  const newRequirements = res.data.newRequirements || {};
 
   console.log(
     `\n=== Requirement Improvements — release ${release?.name || "none"} ===\n`,
@@ -81,6 +83,14 @@ cli.run(async () => {
     if (proposed.length > 0) {
       console.log("Assumptions to confirm:");
       for (const assumption of proposed) console.log(`  - ${assumption}`);
+    }
+    // The other behaviors of a requirement that states several, each as a
+    // new requirement in its feature and release; ask which to create.
+    // REQ 14.15
+    const split = newRequirements[requirement.id] || [];
+    if (split.length > 0) {
+      console.log("New requirements to confirm, in the same feature and release:");
+      for (const description of split) console.log(`  - ${description}`);
     }
     console.log();
   }

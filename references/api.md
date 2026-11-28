@@ -294,13 +294,18 @@ Response:
 ```json
 {
   "requirementImprovements": { "<uuid>": "Suggested text" },
-  "requirementAssumptions": { "<uuid>": ["Assumed a 2-second limit"] }
+  "requirementAssumptions": { "<uuid>": ["Assumed a 2-second limit"] },
+  "newRequirements": { "<uuid>": ["The application shows ..."] }
 }
 ```
 
 `requirementAssumptions` lists values a suggestion proposes rather than takes
 from the requirement or project, and omits requirements without any; confirm
-them with the user before applying a suggestion. A requirement that passes
+them with the user before applying a suggestion. For a requirement that states
+several independent behaviors, the suggestion keeps the main one, and
+`newRequirements` (from SpecHub 1.31) proposes a new requirement for each of
+the others; ask the user which to create, in the requirement's feature and
+release. A requirement that passes
 every quality check keeps its description. Only projects with precision
 scoring improve requirements; others return 403. Requirements outside the
 project return 404; a failed item yields `""`. Vet suggestions against project

@@ -117,8 +117,9 @@ Lists, exports, and detail show each requirement's precision (Precise,
 Could be more precise, or Vague, with the score) when the project scores it,
 and the drift check result for requirements and entities in shipped releases
 of projects connected to GitHub. `get-requirement-improvements.js` prints the
-assumptions each suggestion makes; it fails with a 403 message in projects
-without precision scoring.
+assumptions each suggestion makes and the new requirements it proposes for a
+requirement that states several behaviors; it fails with a 403 message in
+projects without precision scoring.
 
 ## Comments
 
