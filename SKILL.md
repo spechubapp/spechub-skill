@@ -95,8 +95,12 @@ skill:
   context, with no separate request. Omit `releaseId` for no release.
 - Replace a requirement in a shipped release with a new one, and set
   `replacementRequirementId` on the old one when marking it `Deprecated`<!-- REQ 16.4 -->.
+  In write confirmation, show each replacement in an annotated
+  `Current`/`Proposed` diff table (`~~removed~~`, `**added**`) comparing the
+  superseded requirement with its replacement, alongside the complete create
+  content.
   Acceptance criteria changes are not content changes: edit them in place,
-  even in a shipped release<!-- REQ 10.10 -->.
+  even in a shipped release<!-- REQ 10.11 -->.
 - A requirement `description` holds at most 300 characters. The requirement
   scripts move overflow to the start of `notes` via `cli.splitDescription()`;
   direct API callers must do the same.
