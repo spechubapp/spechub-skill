@@ -47,8 +47,18 @@ Guides name capabilities, not scripts. In this skill:
 ## Write confirmation
 
 Before each data write (POST, PATCH, PUT, DELETE), wait for explicit approval.
-Show the proposed content as the `requirement-changes` guide requires, then the
-execution plan:
+Show the proposed content as the `requirement-changes` guide requires.
+
+Always show deprecations in a table, even a single one, with the columns
+`Deprecated` and `Replacement`. Give each side's ref (`new` if not created yet)
+and full description, so the user does not have to look either up; if nothing
+replaces the item, give the reason instead. This table also serves as the
+`Current`/`Proposed` comparison for a replacement, so mark removed and added
+words in it and do not repeat the descriptions elsewhere. To keep it narrow
+enough for a terminal, state shared metadata and the status change once above
+it, and list each replacement's source and each comment below it<!-- REQ 12.13 -->.
+
+Then show the execution plan:
 
 - The instance name and URL, once.
 - One line per write: method and endpoint path, plus a short explanation when
@@ -103,10 +113,8 @@ skill:
   context, with no separate request. Omit `releaseId` for no release.
 - Replace a requirement in a shipped release with a new one, and set
   `replacementRequirementId` on the old one when marking it `Deprecated`<!-- REQ 16.4 -->.
-  In write confirmation, show each replacement in an annotated
-  `Current`/`Proposed` diff table (`~~removed~~`, `**added**`) comparing the
-  superseded requirement with its replacement, alongside the complete create
-  content.
+  In write confirmation, show both in one annotated deprecation table (see
+  [Write confirmation](#write-confirmation)).
   Acceptance criteria changes are not content changes: edit them in place,
   even in a shipped release<!-- REQ 10.11 -->.
 - A requirement `description` holds at most 300 characters. The requirement
