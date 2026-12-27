@@ -47,12 +47,18 @@ Guides name capabilities, not scripts. In this skill:
 ## Write confirmation
 
 Before each data write (POST, PATCH, PUT, DELETE), wait for explicit approval.
-In addition to what the `requirement-changes` guide requires, show:
+Show the proposed content as the `requirement-changes` guide requires, then the
+execution plan:
 
-- Method, endpoint path, and instance name and URL.
-- Complete JSON body; for PATCH, the changed fields.
-- The exact command, when using a script. Scripts write immediately, so
-  confirm **before running them**.
+- The instance name and URL, once.
+- One line per write: method and endpoint path, plus a short explanation when
+  its purpose is not obvious. Combine repeated writes, e.g.
+  `POST /api/v1/requirement` ×4<!-- REQ 12.11 -->.
+
+Do not show JSON bodies or script commands unless the user asks<!-- REQ 12.12 -->. Every value
+being written must still appear in the proposed content, including shared
+metadata such as feature, release, type, and status. Scripts write immediately,
+so confirm **before running them**.
 
 Token exchange and requirement standardization
 (`POST .../requirements/standardize`) are not data writes<!-- REQ 12.8 -->.
