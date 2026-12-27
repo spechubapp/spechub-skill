@@ -58,8 +58,20 @@ package in a monorepo, implements:
 
 It holds no credentials. `projectId` survives project renames, and `apiUrl`
 selects each developer's matching instance. Agents cite requirements as
-`REQ 1.23` in code comments and commit messages. Mention the skill in the
-repository's `AGENTS.md` or `CLAUDE.md` so agents load it.
+`REQ 1.23` in code comments and commit messages.
+
+When you ask an agent to commit or open a pull request, it also compares the
+diff with the project's requirements and proposes any updates they need, so you
+don't have to remember the spec or let it fall behind. It stays quiet while you
+explore, except to point out a request that contradicts a requirement. Nothing
+is written to SpecHub without your approval. To make sure agents load the skill
+for everyday work, add this to the repository's `AGENTS.md` or `CLAUDE.md`:
+
+```markdown
+This repository is linked to a SpecHub project (`.spechub.json`). Load the
+`spechub` skill before changing application behavior, committing, or opening a
+pull request. After committing, propose any requirement updates the diff needs.
+```
 
 This repository is linked to its own private SpecHub project, so its `REQ`
 comments illustrate the convention but cannot be opened publicly.

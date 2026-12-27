@@ -4,9 +4,11 @@ description: >
   Browse, analyze, and manage SpecHub projects, epics, features, requirements,
   entities, releases, and user roles across named instances. Use for tasks
   involving SpecHub (go.spechub.app) data, checking a project's requirements
-  for contradictions, code changes in a repository linked to a SpecHub project
-  by a `.spechub.json` file, or reconciling such a repository's implementation
-  against its requirements.
+  for contradictions, or reconciling a linked repository's implementation
+  against its requirements. Also use when changing application behavior,
+  committing, or opening a pull request in a repository with a `.spechub.json`
+  file, even when the user does not mention SpecHub or requirements, to catch
+  contradictions and propose the requirement updates the change needs.
 license: MIT
 ---
 
@@ -119,16 +121,46 @@ a project the instance cannot see rather than guessing. Link a repository with
 `./scripts/link-project.js` only when the user asks. Writing the file is a local
 change, not a data write.
 
-In a linked repository, inspect the changed code and nearby requirement
-references. After a code change, compare the new behavior with the project's
-requirements and proactively suggest additions or updates under the rules
-above. After accepted writes, add the refs near the implementing code in a
-comment, each prefixed with `REQ` (e.g. `// REQ 1.23, REQ 2.4`), without
-restating the code. Include known refs in commit messages the same way (e.g.
-`Refs: REQ 1.23, REQ 2.4`); never invent refs or block a commit when none
-applies. Use the `feat` commit type only for work that adds a new feature to
-the SpecHub project; use `change` for work that adds or updates requirements
-in an existing feature<!-- REQ 6.7, REQ 6.8 -->.
+### Keeping requirements current
+
+The developer should not have to remember the spec, or be interrupted about it
+while exploring. In a linked repository, propose requirement updates when the
+work is committed, without being asked:
+
+- **While working**, do not propose requirement updates unless the user asks<!-- REQ 6.11 -->.
+  Before changing behavior, check the `REQ` comments near the code and search
+  the project; if the request contradicts a requirement, say so in one line and
+  continue, treating the request as the new intent<!-- REQ 6.12 -->.
+- **When the user asks for a commit**, commit first; never hold a commit for a
+  requirement decision. Then compare the committed diff, not your memory of the
+  session, with the project's requirements, and make one consolidated proposal
+  under the rules above for those now wrong, missing, or obsolete. If a release
+  must be chosen first, list the needed changes and ask that one question. If
+  nothing needs changing, do not mention it<!-- REQ 6.9 -->.
+- **When the user asks for a pull request**, or to check the requirements, do
+  the same for the whole branch diff, which covers commits made without you<!-- REQ 6.10 -->.
+
+Do not repeat a proposal the user has already seen in the session, except to
+mention deferred ones once when opening a pull request. Drop declined ones.
+
+Propose only significant behavior: what users, roles, integrations, or the
+business rely on. Skip implementation details, and skip the check for diffs
+that leave behavior alone, such as pure refactors, formatting, tests, and
+dependency updates. A fix that restores specified behavior needs no update. If
+SpecHub is unreachable or no instance matches, say after the commit that the
+requirements were not checked.
+
+### Requirement references
+
+After accepted writes, add the refs near the implementing code in a comment,
+each prefixed with `REQ` (e.g. `// REQ 1.23, REQ 2.4`), without restating the
+code. Include known refs in commit messages the same way (e.g. `Refs: REQ 1.23,
+REQ 2.4`); never invent refs or block a commit when none applies. When refs
+come from writes accepted after the commit, offer to add them in a follow-up
+commit, or by amending if the commit is not pushed. Use the `feat` commit type
+only for work that adds a new feature to the SpecHub project; use `change` for
+work that adds or updates requirements in an existing
+feature<!-- REQ 6.7, REQ 6.8 -->.
 
 ## Audits
 
