@@ -50,9 +50,12 @@ function printOverview(overview) {
   const generated = overview.generatedAt
     ? `generated ${overview.generatedAt}`
     : "not generated yet";
-  console.log(
-    `\nOverview: ${generated}${overview.refreshing ? "; refreshing now, so this is the previous version" : ""}`,
-  );
+  let refreshing = "";
+  if (overview.refreshing)
+    refreshing = overview.generatedAt
+      ? "; refreshing now, so this is the previous version"
+      : "; generating now";
+  console.log(`\nOverview: ${generated}${refreshing}`);
   printSection(
     "Conflicts",
     (overview.conflicts || []).map(
