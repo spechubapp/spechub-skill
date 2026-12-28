@@ -233,7 +233,9 @@ In this skill:
 - List items omit notes, source, acceptance criteria, replacements, and entity
   fields; fetch detail when needed. To read many requirements in full, list
   them with `detail=true` (from SpecHub 1.34) instead of fetching each one, or
-  use `export-requirements.js`, which works with any version. Deprecated
+  use `export-requirements.js`, which works with any version; add
+  `--evidence` to review many requirements' failed precision checks or drift
+  check reasons. Deprecated
   requirements/entities are excluded unless `includeDeprecated=true`.
 - SpecHub limits how many requests an IP address may send in five minutes.
   When a script reports that the firewall is rate limiting it, stop and wait

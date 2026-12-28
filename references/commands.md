@@ -89,8 +89,9 @@ It prints the first page unless `--all` is given.
   #          --refs 1.2,3.4, --include-deprecated,
   #          --quality 1|2|3|unevaluated (requirements only; precision score)
 
-./scripts/export-requirements.js <project> [filters] [--output <file.md>]
-  # full detail (notes, acceptance criteria, release) as Markdown by feature
+./scripts/export-requirements.js <project> [filters] [--evidence] [--output <file.md>]
+  # full detail (notes, acceptance criteria, release) as Markdown by feature;
+  # --evidence adds failed precision checks and drift check reasons and files
 
 ./scripts/get-requirement.js <project> <ref-or-uuid>   # with precision checks and drift check evidence
 ./scripts/get-entity.js <project> <ref-or-uuid>     # fields with UUIDs, options, defaults, validations, drift check

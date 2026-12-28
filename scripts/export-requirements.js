@@ -2,7 +2,7 @@
 /**
  * Export complete requirement detail as a Markdown checklist grouped by
  * feature, for reconciling requirements against an implementation. REQ 8.8
- * Usage: ./export-requirements.js <project-slug> [filters] [--output <file.md>] [--instance <name>]
+ * Usage: ./export-requirements.js <project-slug> [filters] [--evidence] [--output <file.md>] [--instance <name>]
  *
  * Filters (as list-requirements.js):
  *   --feature <uuid>            Filter by feature
@@ -13,6 +13,10 @@
  *   --include-deprecated        Include deprecated requirements
  *   --quality 1|2|3|unevaluated  Filter by precision: 1 Vague, 2 Could be more
  *                               precise, 3 Precise, unevaluated awaiting a score
+ *
+ * --evidence adds each requirement's failed precision checks and suggestion, and
+ * its drift check's reasons and files, as get-requirement.js shows them.
+ * REQ 8.22
  */
 const fs = require("fs");
 const cli = require("../lib/cli");
@@ -24,7 +28,7 @@ const [slug] = cli.positionals(args);
 
 if (!slug) {
   cli.usage(
-    "Usage: ./export-requirements.js <project-slug> [--feature <uuid>] [--epic <uuid>] [--release <uuid>] [--refs <1.2,3.4>] [--quality 1|2|3|unevaluated] [--include-deprecated] [--output <file.md>]",
+    "Usage: ./export-requirements.js <project-slug> [--feature <uuid>] [--epic <uuid>] [--release <uuid>] [--refs <1.2,3.4>] [--quality 1|2|3|unevaluated] [--include-deprecated] [--evidence] [--output <file.md>]",
   );
 }
 
@@ -59,7 +63,13 @@ function link(text, url) {
   return url ? `[${text}](${url})` : text;
 }
 
-function renderRequirement(r, releases) {
+/** Lines of a titled bullet list, or none without items. */
+function bulletSection(title, items) {
+  if (items.length === 0) return [];
+  return ["", `${title}:`, "", ...items.map((item) => `- ${item}`)];
+}
+
+function renderRequirement(r, releases, { evidence }) {
   const release = releases.get(r.releaseId);
   const meta = [
     r.requirementType,
@@ -91,11 +101,22 @@ function renderRequirement(r, releases) {
   if (r.acceptanceCriteria)
     lines.push("", "Acceptance criteria:", "", r.acceptanceCriteria);
   if (r.source) lines.push("", `Source: ${r.source}`);
+  if (evidence) {
+    const source = cli.driftSource(r.alignment);
+    lines.push(
+      ...bulletSection("Precision checks", cli.qualityEvidence(r.quality)),
+      ...bulletSection(
+        `Drift check evidence${source ? ` (${source})` : ""}`,
+        cli.driftEvidence(r.alignment),
+      ),
+    );
+  }
   return lines.join("\n");
 }
 
 cli.run(async () => {
   const flags = cli.parseFlags(args, 1);
+  const evidence = cli.bool(flags.evidence);
   const client = await cli.createClient();
   const project = await cli.resolveProjectSlug(client, slug);
 
@@ -148,7 +169,8 @@ cli.run(async () => {
     const title = f ? `${f.ref}. ${f.name}` : `Feature ${featureId}`;
     sections.push("", `## ${link(title, f?.webUrl)}`);
     if (f?.description) sections.push("", f.description);
-    for (const r of group) sections.push("", renderRequirement(r, releases));
+    for (const r of group)
+      sections.push("", renderRequirement(r, releases, { evidence }));
   }
   const markdown = `${sections.join("\n")}\n`;
 
