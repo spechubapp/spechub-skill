@@ -224,8 +224,13 @@ In this skill:
   marking them and report entities as requirements; search does not match
   refs, so resolve those instead<!-- REQ 8.15 -->.
 - List items omit notes, source, acceptance criteria, replacements, and entity
-  fields; fetch detail when needed. Deprecated requirements/entities are
+  fields; fetch detail when needed. To read many requirements in full, list
+  them with `detail=true` instead of fetching each one, as
+  `export-requirements.js` does. Deprecated requirements/entities are
   excluded unless `includeDeprecated=true`.
+- SpecHub limits how many requests an IP address may send in five minutes.
+  When a script reports that the firewall is rate limiting it, stop and wait
+  five minutes; retrying sooner extends the limit.
 - Epics, features, and requirements carry external references: documentation,
   test, implementation, and other links, plus SpecHub-managed Figma and
   replacement links. Read them only when a task needs them.

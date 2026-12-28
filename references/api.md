@@ -48,7 +48,9 @@ malformed refs return 400. `includeDeprecated` defaults to false.
 Requirement lists also take `quality`: `1`, `2`, or `3` match requirements
 whose current content has that precision score, and `unevaluated` matches
 those awaiting one. In a project without precision scoring, every value
-matches nothing.
+matches nothing. With `detail=true`, a requirement list returns each item as
+the detail endpoint does; instances that predate the parameter ignore it, so
+check an item for `created` before relying on it.
 
 List items are lighter than detail responses. Detail may include `notes`,
 `source`, `acceptanceCriteria`, `created`, `updated`, and `webUrl`.
@@ -392,3 +394,8 @@ The client exchanges the PAT at `POST /api/v1/auth/token/refresh` and sends
 Errors use RFC 9457 `application/problem+json`; surface `title` and `detail`.
 For 401, use `scripts/check-auth.js`; for connectivity problems, use
 `scripts/diagnose.js`. On 429, honor `Retry-After`.
+
+SpecHub's firewall limits the requests an IP address may send in five minutes.
+Over the limit, it answers every request with an empty 202 carrying the header
+`x-amzn-waf-action: challenge`, which `createClient()` turns into an error.
+Wait five minutes before retrying: requests sent sooner count toward the limit.

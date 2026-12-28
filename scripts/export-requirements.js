@@ -111,16 +111,23 @@ cli.run(async () => {
   params.projectId = project.id;
 
   const [items, features, releaseList] = await Promise.all([
-    cli.fetchAll(client, "/api/v1/requirement", params),
+    cli.fetchAll(client, "/api/v1/requirement", { ...params, detail: true }),
     cli.fetchAll(client, "/api/v1/feature", { projectId: project.id }),
     cli.fetchAll(client, "/api/v1/release", { projectId: project.id }),
   ]);
   if (items.length === 0) return console.log("No requirements found.");
 
-  // List items omit notes and acceptance criteria, so read each detail.
-  const requirements = await mapLimit(items, DETAIL_CONCURRENCY, (r) =>
-    client.get(`/api/v1/requirement/${r.id}`).then((res) => res.data.data),
-  );
+  // An instance that predates `detail=true` ignores it and lists items
+  // without `created`, notes, or acceptance criteria, so read each detail.
+  // REQ 8.20
+  const requirements =
+    items[0].created !== undefined
+      ? items
+      : await mapLimit(items, DETAIL_CONCURRENCY, (r) =>
+          client
+            .get(`/api/v1/requirement/${r.id}`)
+            .then((res) => res.data.data),
+        );
   requirements.sort(compareRefs);
 
   const releases = new Map(releaseList.map((r) => [r.id, r]));
