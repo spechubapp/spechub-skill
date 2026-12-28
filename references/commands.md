@@ -41,17 +41,24 @@ wins, with `urlMismatch: true` when the URLs differ).
 ./scripts/list-{epics,features,releases,userroles}.js <project>
 ./scripts/create-{epic,feature,release,userrole}.js <project> <name> [description]
   # create-release.js also takes --shipped true|false and --shipped-date YYYY-MM-DD
+  # create-feature.js also takes --guidance, --guidance-file, and --user-roles
 ./scripts/delete-{epic,feature,release,userrole}.js <uuid>
 ./scripts/get-{epic,feature,release}-context.js <uuid> [output.md]
 
 ./scripts/update-epic.js <uuid> [--name] [--description] [--notes] [--slug]
-./scripts/update-feature.js <uuid> [--name] [--description] [--notes] [--source]
+./scripts/update-feature.js <uuid> [--name] [--description] [--guidance <markdown> | --guidance-file <file.md>] [--user-roles <uuid,...>|none]
 ./scripts/update-release.js <uuid> [--name] [--description] [--slug] [--shipped true|false] [--shipped-date YYYY-MM-DD|none]
 ./scripts/update-userrole.js <uuid> [--name] [--description]
 
+./scripts/get-feature.js <project> <ref-or-uuid>       # guidance, user roles, and AI overview
+./scripts/refresh-feature-overview.js <feature-uuid>   # regenerate the overview; runs in the background
 ./scripts/get-epic-features.js <epic-uuid>
 ./scripts/set-epic-features.js <epic-uuid> <feature-uuid>...   # replaces the full set
 ```
+
+`--guidance` and `--user-roles` replace the stored values, so read the feature
+with `get-feature.js` first. They need SpecHub 1.33, which also removed the
+`--notes` and `--source` feature fields.
 
 ## Agent guides
 
@@ -127,7 +134,7 @@ projects without precision scoring.
 ./scripts/create-comment.js <project> <ref-or-uuid> <body> [--journal-entry <uuid>]
 ./scripts/create-comment.js <project> <ref-or-uuid> --body-file <file.md> [--journal-entry <uuid>]
 ./scripts/update-requirement.js <project> <ref-or-uuid> --status <status> --comment <body>   # or --comment-file <file.md>
-./scripts/list-comments.js <project> [--since <time>]   # oldest first; RFC 3339 time or YYYY-MM-DD (UTC)
+./scripts/list-comments.js <project> [--requirement <ref-or-uuid>] [--since <time>]   # oldest first; RFC 3339 time or YYYY-MM-DD (UTC)
 ./scripts/get-comment.js <comment-uuid>
 ./scripts/delete-comment.js <comment-uuid>              # author only
 ```
@@ -198,5 +205,6 @@ to `createClient()`; resolve each instance's identifiers with its own client.
 | `validateRequirementFormulation(description, formulation)`                     | Exit unless the description matches the formulation's structure |
 | `parseFlags(args, start)` / `positionals(args)` / `bool(value)`                | Argument parsing                                                |
 | `shippedDate(value)`                                                           | `--shipped-date` value: `YYYY-MM-DD`, or null for `none`        |
+| `featureBody(flags)`                                                           | Feature `guidance` and `userRoleIds` from their flags           |
 | `buildBody(flags, spec)`                                                       | Map supplied flags to body keys, with optional transforms       |
 | `run(main)` / `abort(message)` / `usage(...lines)`                             | Error handling and exits                                        |

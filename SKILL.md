@@ -34,6 +34,9 @@ Guides name capabilities, not scripts. In this skill:
 | reading requirements in full      | `./scripts/export-requirements.js <project> [filters] --output <file>`, saved to a temporary directory                 |
 | requirement detail                | `./scripts/get-requirement.js <project> <ref-or-uuid>`                                                                 |
 | entity detail                     | `./scripts/get-entity.js <project> <ref-or-uuid>`                                                                      |
+| feature overview and guidance     | `./scripts/get-feature.js <project> <ref-or-uuid>`                                                                     |
+| `updateFeature`                   | `./scripts/update-feature.js <uuid>`, with `--guidance` or `--guidance-file` and `--user-roles`                        |
+| `refreshFeatureOverview`          | `./scripts/refresh-feature-overview.js <uuid>`                                                                         |
 | project search                    | `./scripts/search-project.js <project> <keywords> [--type requirement]`                                                |
 | requirement comment               | `./scripts/create-comment.js <project> <ref-or-uuid> <body>`, or `--body-file <file.md>` for a long body               |
 | a reply to a journal entry        | `update-requirement.js ... --comment <body>`, or `create-comment.js ... --journal-entry <uuid>`                        |
@@ -70,6 +73,10 @@ being written must still appear in the proposed content, including shared
 metadata such as feature, release, type, and status. Scripts write immediately,
 so confirm **before running them**.
 
+The `requirement-changes` guide lets agents update a feature's guidance and user
+roles and refresh its overview without confirmation. In this skill those are
+data writes: confirm them too<!-- REQ 12.1 -->.
+
 Token exchange and requirement standardization
 (`POST .../requirements/standardize`) are not data writes<!-- REQ 12.8 -->.
 
@@ -88,7 +95,7 @@ Context endpoints are `GET /api/v1/<resource>/context` and return Markdown:
 | -------- | ----------- | --------------------------------------------------------------------------------- |
 | Project  | `projectId` | Description, brief, epics, features, entities, requirement count, roles, releases |
 | Epic     | `epicId`    | Epic, its features, and their requirements                                        |
-| Feature  | `featureId` | Feature and its requirement descriptions                                          |
+| Feature  | `featureId` | Feature, its guidance, and its requirement descriptions                           |
 | Release  | `releaseId` | Release, its features, and their requirements                                     |
 
 Use `cli.getContext()` / `cli.printContext()`. Context gives each listed item's
@@ -225,9 +232,9 @@ In this skill:
   refs, so resolve those instead<!-- REQ 8.15 -->.
 - List items omit notes, source, acceptance criteria, replacements, and entity
   fields; fetch detail when needed. To read many requirements in full, list
-  them with `detail=true` instead of fetching each one, as
-  `export-requirements.js` does. Deprecated requirements/entities are
-  excluded unless `includeDeprecated=true`.
+  them with `detail=true` (from SpecHub 1.34) instead of fetching each one, or
+  use `export-requirements.js`, which works with any version. Deprecated
+  requirements/entities are excluded unless `includeDeprecated=true`.
 - SpecHub limits how many requests an IP address may send in five minutes.
   When a script reports that the firewall is rate limiting it, stop and wait
   five minutes; retrying sooner extends the limit.

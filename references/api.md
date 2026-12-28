@@ -34,8 +34,13 @@ organization and System Administrators may delete a project; others get 403.
 
 Lists return `{ pagination, data: [...] }`; details wrap the resource in
 `{ data: {...} }`. Follow `pagination.nextCursor` while
-`pagination.hasNext`; cursors are opaque. Page size defaults to 100, minimum
-20, maximum 500. Prefer `fetchAll()`.
+`pagination.hasNext`; cursors are opaque. Page size defaults to 50 (100 before
+SpecHub 1.33), minimum 20, maximum 500; a smaller `limit` fails with a 500,
+although the OpenAPI document allows it. Prefer `fetchAll()`.
+
+Since SpecHub 1.33, responses omit empty optional strings and lists, such as
+`description`, `notes`, `fields`, and `nextCursor`: treat an absent field as
+empty. A feature's `guidance` and `userRoleIds` are always returned.
 
 | List                                 | Accepted query parameters                                                                        |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------ |
@@ -48,8 +53,8 @@ malformed refs return 400. `includeDeprecated` defaults to false.
 Requirement lists also take `quality`: `1`, `2`, or `3` match requirements
 whose current content has that precision score, and `unevaluated` matches
 those awaiting one. In a project without precision scoring, every value
-matches nothing. With `detail=true`, a requirement list returns each item as
-the detail endpoint does; instances that predate the parameter ignore it, so
+matches nothing. With `detail=true` (from SpecHub 1.34), a requirement list
+returns each item as the detail endpoint does; instances that predate the parameter ignore it, so
 check an item for `created` before relying on it.
 
 List items are lighter than detail responses. Detail may include `notes`,
@@ -73,7 +78,7 @@ For PATCH, send only changed fields and omit the parent ID (`organizationId` /
 | ----------- | --------------------------------------- | ------------------------------------------------- | -------------------------- |
 | Project     | `organizationId`, `name`, `slug`        | `description`, `brief`, `url`                     | —                          |
 | Epic        | `projectId`, `name`                     | `description`                                     | `notes`, `slug`            |
-| Feature     | `projectId`, `name`                     | `description`, `source`, `notes`                  | —                          |
+| Feature     | `projectId`, `name`                     | `description`, `guidance`, `userRoleIds`          | —                          |
 | Requirement | `projectId`, `featureId`, `description` | `requirementType` and shared item fields below    | `replacementRequirementId` |
 | Entity      | `projectId`, `featureId`, `entityName`  | Shared item fields below                          | —                          |
 | Release     | `projectId`, `name`                     | `description`, `shipped` (boolean), `shippedDate` | `slug`                     |
@@ -86,6 +91,9 @@ Shared requirement/entity fields:
 - `source`, `notes`: strings.
 - `acceptanceCriteria`: Markdown string, such as a bullet list.
 - `businessCritical`: boolean.
+
+See [Feature guidance and overviews](#feature-guidance-and-overviews) for the
+feature fields.
 
 `shippedDate` is a `YYYY-MM-DD` date, or null on PATCH to clear it. A release
 that is not shipped has no shipped date: `shippedDate` is ignored unless the
@@ -113,6 +121,37 @@ Project `url` must be an absolute http or https URL; PATCH accepts null or
 
 A requirement `description` holds at most 300 characters; move overflow to
 the start of `notes` with `cli.splitDescription()`.
+
+## Feature guidance and overviews
+
+SpecHub 1.33 replaced a feature's `notes` and `source` with `guidance`;
+requests that still send them return 400.
+
+- `guidance`: Markdown with the feature's goals, non-goals, workflows, and
+  decisions.
+- `userRoleIds`: UUIDs of the project's user roles involved in the feature. An
+  unknown one returns 400.
+
+PATCH replaces each value sent, so read the feature first and send the complete
+guidance and role set; `""` and `[]` clear them.
+
+Feature detail, but not lists, includes `overview` once the feature has one:
+SpecHub's read-only summary of the guidance, roles, and requirements.
+
+| Field           | Meaning                                                                                                                    |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `prdMarkdown`   | The overview, citing requirements by ref                                                                                   |
+| `gaps`          | `{ title, detail, section, requirementRefs }`: uncovered capabilities; refs name requirements whose update would cover one |
+| `conflicts`     | `{ summary, requirementRefs, guidanceExcerpt }`: contradictions between guidance and requirements                          |
+| `openQuestions` | Questions for the user, as strings                                                                                         |
+| `generatedAt`   | When it was generated, or null                                                                                             |
+| `refreshing`    | Whether it is being regenerated; the other fields hold the previous overview until it is false                             |
+
+`POST /api/v1/feature/{featureId}/overview/refresh` starts regenerating it and
+returns 202 without a body; it takes a minute or two. SpecHub also refreshes
+overviews by itself a few minutes after a feature or its requirements change.
+The overview is generated: check a gap or conflict against the requirements
+before acting on it.
 
 ## Requirement replacements
 
@@ -226,8 +265,9 @@ prefixes the body with a quote of it. A requirement `PATCH` response returns
 the `journalEntryId` of the entry recording the update, omitted when the update
 changed no field or only the replacement.
 
-`GET /api/v1/comment` takes a required `projectId`, an optional `since` (RFC
-3339; comments created at or after it), `cursor`, and `limit`, and lists the
+`GET /api/v1/comment` takes a required `projectId`, an optional `requirementId`
+(from SpecHub 1.33), an optional `since` (RFC 3339; comments created at or after
+it), `cursor`, and `limit`, and lists the
 project's comments oldest first. `GET /api/v1/comment/{commentId}` returns one
 comment in `data`. `DELETE /api/v1/comment/{commentId}` deletes a comment; only
 its author may, others get 403; deleting a deleted comment succeeds. SpecHub
@@ -253,7 +293,8 @@ is the comment's).
 
 `title` is the item's name, a requirement's description, or for discussions
 the parent requirement's description. `snippet`, when present, is the first
-matching field among name, description, notes, and discussion body, with
+matching field among name, description, notes, and discussion body, cut to an
+excerpt of about 240 characters around the match since SpecHub 1.33, with
 keywords in `<mark>` tags and other characters HTML-escaped (`&#34;`).
 Entities appear as `requirement` results titled with the entity name.
 Deprecated requirements are included, without their status. Search does not
